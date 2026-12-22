@@ -1,0 +1,31 @@
+services:
+  suricata:
+    build: ./suricata
+    container_name: suricata
+    cap_add: [NET_ADMIN,NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      ids_internal:
+        ipv4_address: 172.30.0.2
+      ids_uplink: {}
+  host:
+    build: ./host
+    container_name: host
+    cap_add: [NET_ADMIN]
+    depends_on: [suricata]
+    networks:
+      ids_internal:
+        ipv4_address: 172.30.0.10
+networks:
+  ids_internal:
+    name: ids_internal
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  ids_uplink:
+    name: ids_uplink
+    driver: bridge
