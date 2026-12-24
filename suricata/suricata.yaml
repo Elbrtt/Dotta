@@ -18,8 +18,14 @@ outputs:
         - alert
         - flow
         - dns
-        - http
-        - tls
+        - stats
+        - http:
+            extended: yes
+        - tls:
+            extended: yes
+stats:
+  enabled: yes
+  interval: 8
 
 af-packet:
   - interface: default

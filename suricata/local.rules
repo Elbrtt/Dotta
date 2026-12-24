@@ -1,2 +1,5 @@
-alert http any any -> any any (msg:"LAB curl user-agent"; http.user_agent; content:"curl"; sid:1000001; rev:1;)
-alert tls any any -> any any (msg:"LAB TLS SNI example.com"; tls.sni; content:"example.com"; sid:1000002; rev:1;)
+alert http any any -> any any (msg:"LAB curl user-agent"; http.user_agent; content:"curl"; classtype:misc-activity; priority:3; sid:1000001; rev:2;)
+alert tls any any -> any any (msg:"LAB TLS SNI example.com"; tls.sni; content:"example.com"; classtype:misc-activity; priority:3; sid:1000002; rev:2;)
+alert dns any any -> any any (msg:"LAB DNS query to .top domain"; dns.query; content:".top"; nocase; endswith; classtype:bad-unknown; priority:2; sid:1000003; rev:1;)
+alert http any any -> any any (msg:"LAB suspicious tool user-agent"; http.user_agent; content:"nids-lab-tool"; classtype:policy-violation; priority:1; sid:1000004; rev:1;)
+alert icmp $HOME_NET any -> any any (msg:"LAB ICMP echo request"; itype:8; classtype:misc-activity; priority:3; sid:1000005; rev:1;)
