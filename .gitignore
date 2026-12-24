@@ -2,3 +2,5 @@ logs/
 *.log
 .env
 samples/
+*.db
+**/__pycache__/
