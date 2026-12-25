@@ -9,6 +9,8 @@ services:
       ids_internal:
         ipv4_address: 172.30.0.2
       ids_uplink: {}
+    volumes:
+      - suricata-logs:/var/log/suricata
   host:
     build: ./host
     container_name: host
@@ -17,6 +19,28 @@ services:
     networks:
       ids_internal:
         ipv4_address: 172.30.0.10
+  ingestor:
+    build: ./backend
+    container_name: ingestor
+    command: ["uv","run","--no-sync","python","ingestor.py"]
+    environment:
+      DB_FILE: /data/dotta_nids.db
+      EVE_FILE: /logs/eve.json
+    volumes:
+      - suricata-logs:/logs:ro
+      - dotta-data:/data
+    network_mode: none
+    depends_on: [suricata]
+  api:
+    build: ./backend
+    container_name: api
+    environment:
+      DB_FILE: /data/dotta_nids.db
+    volumes:
+      - dotta-data:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on: [ingestor]
 networks:
   ids_internal:
     name: ids_internal
@@ -29,3 +53,7 @@ networks:
   ids_uplink:
     name: ids_uplink
     driver: bridge
+
+volumes:
+  suricata-logs:
+  dotta-data:

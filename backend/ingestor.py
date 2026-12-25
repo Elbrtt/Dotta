@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 from pathlib import Path
 from time import sleep
@@ -6,9 +7,9 @@ from time import sleep
 import save_to_db
 
 BASE_DIR = Path(__file__).parent
-SAMPLE_FILE = BASE_DIR.parent / "samples" / "eve.json"
+SAMPLE_FILE = Path(os.getenv("EVE_FILE", BASE_DIR.parent / "samples" / "eve.json"))
 SCHEMA_FILE = BASE_DIR / "schema.sql"
-DB_FILE = BASE_DIR / "dotta_nids.db"
+DB_FILE = Path(os.getenv("DB_FILE", BASE_DIR / "dotta_nids.db"))
 
 
 def init_db():
@@ -84,6 +85,9 @@ if __name__ == "__main__":
     db = init_db()
     while True:
         try:
+            if not SAMPLE_FILE.exists():
+                continue
+
             new_events = count_events(db)
             if new_events:
                 print("new:", new_events)

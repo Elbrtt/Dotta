@@ -1,11 +1,12 @@
 import json
+import os
 import sqlite3
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 
 BASE_DIR = Path(__file__).parent.parent
-DB_FILE = BASE_DIR / "dotta_nids.db"
+DB_FILE = Path(os.getenv("DB_FILE", BASE_DIR / "dotta_nids.db"))
 app = FastAPI()
 
 
