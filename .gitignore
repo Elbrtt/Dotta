@@ -9,3 +9,8 @@ samples/
 *.db-wal
 *.db-shm
 *.python-version
+node_modules/
+dist/
+*.tsbuildinfo
+*.local
+.vite/
