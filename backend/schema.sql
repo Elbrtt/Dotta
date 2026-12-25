@@ -35,3 +35,9 @@ CREATE TABLE IF NOT EXISTS stats (
 );
 CREATE INDEX IF NOT EXISTS idx_alerts_ts ON alerts(ts);
 CREATE INDEX IF NOT EXISTS idx_alerts_flow ON alerts(flow_id);
+
+CREATE TABLE IF NOT EXISTS ingest_state(
+    id INTEGER PRIMARY KEY,
+    position INTEGER NOT NULL,
+    first_line BLOB
+)
