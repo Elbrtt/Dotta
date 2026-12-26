@@ -230,3 +230,5 @@ footer { border-top: 1px solid var(--line); padding: 1.25rem 0 2.5rem; color: va
 @media (max-width: 480px) {
   .stats { grid-template-columns: minmax(0, 1fr); }
 }
+
+#alerts-table tbody tr { cursor: pointer; }
