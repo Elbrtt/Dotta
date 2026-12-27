@@ -13,7 +13,7 @@ export default function Monitor() {
 
   useEffect(() => {
     document.body.className = 'page-monitor'
-    document.title = 'nids-basic / monitor'
+    document.title = 'Dotta / monitor'
     if (hash) document.querySelector(hash)?.scrollIntoView()
   }, [hash])
 

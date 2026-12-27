@@ -1,12 +1,35 @@
 import { useEffect } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
+import { useApi } from '../useApi'
+import type { Summary, Stats} from '../models'
+import { formatUptime, HOST_NAMES } from '../utils'
 
 export default function Overview() {
   useEffect(() => {
     document.body.className = 'page-overview'
-    document.title = 'nids-basic / overview'
+    document.title = 'Dotta / overview'
   }, [])
+
+  const summaryData = useApi<Summary>('/api/summary');
+  const statsData = useApi<Stats>('/api/stats/latest');
+  const drop = statsData && statsData.packets > 0 ? `${((statsData.drops / statsData.packets) * 100).toFixed(2)}%` : '-';
+
+  const signatures = summaryData?.top_signatures ?? [];
+  const maxSignatures = Math.max(...signatures.map((i) => i.total), 1);
+
+  const hosts = summaryData?.top_hosts ?? [];
+  const maxHosts = Math.max(...hosts.map((i) => i.total), 1);
+
+  const severity = summaryData?.severity ?? [];
+  const maxSeverity = Math.max(...severity.map(i => i.total), 1);
+
+  const protocols = summaryData?.traffic_protocols ?? []
+  const totalProtocols = (): number => {
+    let total: number = 0
+    protocols.map(p => total += p.total)
+    return total
+  };
 
   return (
     <>
@@ -30,8 +53,8 @@ export default function Overview() {
         <dl className="kv" id="sensor-summary">
           <div><dt>engine</dt><dd className="ok">suricata 7.0</dd></div>
           <div><dt>interface</dt><dd>eth0</dd></div>
-          <div><dt>rules</dt><dd>42,118</dd></div>
-          <div><dt>uptime</dt><dd>6d 3h</dd></div>
+          <div><dt>rules</dt><dd>{statsData?.rules_loaded}</dd></div>
+          <div><dt>uptime</dt><dd>{statsData ? formatUptime(statsData?.uptime): '-'}</dd></div>
         </dl>
       </div>
     </div>
@@ -84,10 +107,13 @@ export default function Overview() {
         <h2>Key numbers</h2>
       </div>
       <dl className="stats" id="stats">
-        <div className="stat"><dt>Alerts</dt><dd data-stat="alerts">128</dd></div>
-        <div className="stat"><dt>Severity 1</dt><dd data-stat="sev1" style={{ color: 'var(--sev1)' }}>7</dd></div>
-        <div className="stat"><dt>Packets per second</dt><dd data-stat="pps">1,840</dd></div>
-        <div className="stat"><dt>Dropped</dt><dd data-stat="drop">0.02% <small>of packets</small></dd></div>
+        <div className="stat"><dt>Alerts</dt><dd data-stat="alerts">{summaryData?.total_alerts}</dd></div>
+            <div className="stat">
+              <dt>Severity 1</dt>
+              <dd data-stat="sev1" style={{ color: 'var(--sev1)' }}>{summaryData?.severity.find(s => s.severity === 1)?.total ?? 0}</dd>
+            </div>
+            <div className="stat"><dt>Packets per second</dt><dd data-stat="pps"></dd>-</div>
+        <div className="stat"><dt>Dropped</dt><dd data-stat="drop">{drop}<small> of packets</small></dd></div>
       </dl>
     </section>
 
@@ -108,11 +134,10 @@ export default function Overview() {
         </div>
         <div className="panel" id="top-signatures">
           <h3>Top signatures</h3>
-          <ol className="rank">
-            <li><span>ET SCAN Nmap SYN scan</span><span>46</span><span className="meter"><b style={{ '--w': '100%' } as CSSProperties}></b></span></li>
-            <li><span>ET DNS Query to .top domain</span><span>31</span><span className="meter"><b style={{ '--w': '67%' } as CSSProperties}></b></span></li>
-            <li><span>ET POLICY Unusual user-agent</span><span>22</span><span className="meter"><b style={{ '--w': '48%' } as CSSProperties}></b></span></li>
-            <li><span>GPL ICMP Echo sweep</span><span>17</span><span className="meter"><b style={{ '--w': '37%' } as CSSProperties}></b></span></li>
+              <ol className="rank">
+                {signatures.map((ts) => (
+                  <li key={ts.signature}><span>{ts.signature}</span><span>{ts.total}</span><span className="meter"><b style={{ '--w': `${ ts.total/maxSignatures * 100}%` } as CSSProperties}></b></span></li>
+                ))}
           </ol>
         </div>
       </div>
@@ -123,26 +148,30 @@ export default function Overview() {
       <div className="grid-3">
         <div className="panel" id="top-hosts">
           <h3>Busiest hosts</h3>
-          <ol className="rank">
-            <li><span>172.30.0.10 ubuntu-sim</span><span>121</span><span className="meter"><b style={{ '--w': '100%' } as CSSProperties}></b></span></li>
-            <li><span>172.30.0.12 ubuntu-sim-2</span><span>7</span><span className="meter"><b style={{ '--w': '6%' } as CSSProperties}></b></span></li>
-            <li><span>172.30.0.1 gateway</span><span>0</span><span className="meter"><b style={{ '--w': '0%' } as CSSProperties}></b></span></li>
+              <ol className="rank">
+                {hosts.map((h) => (
+                  <li key={h.src_ip}><span>{`${h.src_ip} ${HOST_NAMES[h.src_ip]}`}</span><span>{h.total}</span><span className="meter"><b style={{ '--w': `${h.total/maxHosts * 100}%` } as CSSProperties}></b></span></li>
+                ))}
           </ol>
         </div>
         <div className="panel" id="protocol-mix">
           <h3>Traffic by protocol</h3>
-          <ol className="rank">
-            <li><span>tcp</span><span>66%</span><span className="meter"><b style={{ '--w': '66%' } as CSSProperties}></b></span></li>
-            <li><span>udp</span><span>24%</span><span className="meter"><b style={{ '--w': '24%' } as CSSProperties}></b></span></li>
-            <li><span>icmp</span><span>10%</span><span className="meter"><b style={{ '--w': '10%' } as CSSProperties}></b></span></li>
+              <ol className="rank">
+                {protocols.map((m) => (
+                  <li><span>{m.proto}</span><span>{`${(m.total/totalProtocols() * 100).toFixed(1)}%`}</span><span className="meter"><b style={{ '--w':`${m.total/totalProtocols() * 100}%` } as CSSProperties}></b></span></li>
+                ))}
+            {/*<li><span>tcp</span><span>66%</span><span className="meter"><b style={{ '--w': '66%' } as CSSProperties}></b></span></li>*/}
+            {/*<li><span>udp</span><span>24%</span><span className="meter"><b style={{ '--w': '24%' } as CSSProperties}></b></span></li>*/}
           </ol>
         </div>
         <div className="panel" id="severity-mix">
           <h3>Alerts by severity</h3>
-          <ol className="rank">
-            <li><span className="sev-1">severity 1</span><span>7</span><span className="meter"><b style={{ '--w': '10%' } as CSSProperties}></b></span></li>
-            <li><span className="sev-2">severity 2</span><span>53</span><span className="meter"><b style={{ '--w': '78%' } as CSSProperties}></b></span></li>
-            <li><span className="sev-3">severity 3</span><span>68</span><span className="meter"><b style={{ '--w': '100%' } as CSSProperties}></b></span></li>
+              <ol className="rank">
+                {summaryData?.severity.map((s) => (
+                  <li key={s.severity}>
+                    <span className={`sev-${s.severity}`}>severity {s.severity}</span><span>{s.total}</span><span className="meter"><b style={{ '--w': `${s.total / maxSeverity * 100}%` } as CSSProperties}></b></span>
+                  </li>
+                ))}
           </ol>
         </div>
       </div>
@@ -151,7 +180,7 @@ export default function Overview() {
   </main>
 
   <footer>
-    <div className="container">nids-basic prototype, static layout only. Placeholder data uses documentation address ranges.</div>
+    <div className="container">Dotta: Network Intrusion Detection System.</div>
   </footer>
     </>
   )

@@ -4,7 +4,7 @@ export default function Topbar() {
   return (
     <header className="topbar">
       <div className="container">
-        <Link className="brand" to="/">nids-basic <span>/ console</span></Link>
+        <Link className="brand" to="/"> Dotta <span>/ console</span></Link>
         <nav aria-label="Primary">
           <ul className="nav">
             <li><NavLink to="/" end>Overview</NavLink></li>

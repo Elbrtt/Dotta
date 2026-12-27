@@ -111,3 +111,11 @@ export interface Summary {
   traffic_protocols: Traffic_protocols[];
   alerts_per_hour: Alerts_per_hour[];
 }
+
+export interface Rule {
+  sid: number
+  signature: string
+  severity: number
+  total: number
+  last_seen: string
+}
