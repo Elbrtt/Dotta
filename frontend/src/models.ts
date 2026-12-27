@@ -64,6 +64,7 @@ export interface Stats {
   packets: number;
   drops: number;
   rules_loaded: number;
+  pps: number | null;
 }
 
 interface Severity {
@@ -118,4 +119,12 @@ export interface Rule {
   severity: number
   total: number
   last_seen: string
+}
+
+export interface Finding {
+  severity: number
+  title: string
+  detail: string
+  link: string
+  linkText: string
 }

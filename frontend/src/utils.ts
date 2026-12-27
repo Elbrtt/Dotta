@@ -1,3 +1,5 @@
+import type { Stats } from "./models";
+
 export const endpoint = (ip: string, port: number | null): string =>
   port ? `${ip}:${port}` : ip;
 
@@ -16,3 +18,6 @@ export const HOST_NAMES: Record<string, string> = {
   '172.30.0.2': 'suricata',
   '172.30.0.10': 'ubuntu-sim',
 }
+
+export const isSensorRunning = (statsData: Stats | null) =>
+  statsData !== null && Date.now() - new Date(statsData.ts).getTime() < 60_000

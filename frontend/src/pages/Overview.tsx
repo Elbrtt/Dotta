@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { useApi } from '../useApi'
-import type { Summary, Stats} from '../models'
-import { formatUptime, HOST_NAMES } from '../utils'
+import type { Summary, Stats, Rule, Dns, Finding} from '../models'
+import { formatUptime, HOST_NAMES, isSensorRunning } from '../utils'
 
 export default function Overview() {
   useEffect(() => {
@@ -13,8 +13,12 @@ export default function Overview() {
 
   const summaryData = useApi<Summary>('/api/summary');
   const statsData = useApi<Stats>('/api/stats/latest');
-  const drop = statsData && statsData.packets > 0 ? `${((statsData.drops / statsData.packets) * 100).toFixed(2)}%` : '-';
+  const rulesData = useApi<Rule[]>('/api/rules') ?? [];
+  const dnsData = useApi<Dns[]>('/api/dns?limit=500') ?? [];
+  const findings: Finding[] = [];
 
+  const drop = statsData && statsData.packets > 0 ? `${((statsData.drops / statsData.packets) * 100).toFixed(2)}%` : '-';
+  const isRunning = isSensorRunning(statsData);
   const signatures = summaryData?.top_signatures ?? [];
   const maxSignatures = Math.max(...signatures.map((i) => i.total), 1);
 
@@ -26,14 +30,68 @@ export default function Overview() {
   const share = topHost && total > 0 ? Math.round((topHost.total / total) * 100) : 0;
 
   let headline = 'Loading sensor data...';
-  if (total === 0) {
-    headline = 'No alerts recorded yet';
+
+  if (summaryData) {
+    if (total === 0) {
+      headline = 'No alerts recorded yet';
+    }
+    else if (share > 50) {
+      headline = `${topHost.src_ip} is behind ${share}% of alerts`;
+    }
+    else {
+      headline = `${total} alerts spread across ${hosts.length} hosts`;
+    }
   }
-  else if (share > 50) {
-    headline = `${topHost.src_ip} is behind ${share}% of alerts`;
+
+
+  const worst = [...rulesData].sort((a, b) => a.severity - b.severity)[0]
+  if (worst) {
+    findings.push({
+      severity: worst.severity,
+      title:`${worst.signature} fired ${worst.total} times`,
+      detail:`Latest at ${new Date (worst.last_seen).toLocaleTimeString('en-GB')}`,
+      link:'/monitor#alerts',
+      linkText:'Open in monitor',
+    })
   }
-  else {
-    headline = `${total} alerts spread accross ${hosts.length}`;
+
+  if (topHost && share > 50){
+    findings.push({
+      severity: 2,
+      title: `${topHost.total} of ${total} alerts come from one host`,
+      detail: `Source host: ${topHost.src_ip}`,
+      link: '/monitor#hosts',
+      linkText:'See in Hosts',
+    })
+  }
+
+  const failedDns = dnsData.filter(d => d.rcode !== 'NOERROR')
+
+  if (failedDns.length > 0) {
+    findings.push({
+      severity: 2,
+      title: `${failedDns.length} DNS lookups failed`,
+      detail: `Most recent failed dns: ${failedDns[0].rrname ?? '-'}`,
+      link: '/monitor#dns',
+      linkText:'Look DNS log',
+    })
+  }
+
+  if (statsData) {
+    const dropRate = statsData.packets > 0 ? statsData.drops / statsData.packets : 0;
+    const healthy = isRunning && dropRate < 0.01;
+
+    findings.push({
+      severity: healthy ? 3 : 1,
+      title: !isRunning
+        ? 'No Recent Data from the sensor'
+        : healthy ? 'The sensor is healthy' : 'The sensor is dropping packets',
+      detail: isRunning
+        ? `Packet drops ${drop}, uptime ${formatUptime(statsData.uptime)}`
+        : `Last Updatea at ${new Date(statsData.ts).toLocaleTimeString('en-GB')}.`,
+      link: '/monitor#sensor',
+      linkText:'Check in sensor',
+    })
   }
 
   const severity = summaryData?.severity ?? [];
@@ -88,38 +146,16 @@ export default function Overview() {
         <span className="muted">all time</span>
       </div>
       <ul className="findings" id="findings-list">
-        <li>
-          <span className="sev sev-1">1</span>
-          <div>
-            <strong>7 port scans reached 203.0.113.24</strong>
-            <p>All came from 172.30.0.10 (ubuntu-sim) using Nmap SYN scan, the latest at 14:52.</p>
-          </div>
-          <Link to="/monitor#alerts">Open in Monitor</Link>
-        </li>
-        <li>
-          <span className="sev sev-2">2</span>
-          <div>
-            <strong>121 of 128 alerts come from one host</strong>
-            <p>172.30.0.10 produced 95% of all alerts. 172.30.0.12 produced the other 7.</p>
-          </div>
-          <Link to="/monitor#hosts">See hosts</Link>
-        </li>
-        <li>
-          <span className="sev sev-2">2</span>
-          <div>
-            <strong>DNS lookups to a .top domain failed</strong>
-            <p>Two queries to example-cdn.top returned NXDOMAIN, which is worth a closer look.</p>
-          </div>
-          <Link to="/monitor#dns">See DNS log</Link>
-        </li>
-        <li>
-          <span className="sev sev-3">3</span>
-          <div>
-            <strong>The sensor is healthy</strong>
-            <p>Packet drops are 0.02% and eve.json is writing normally.</p>
-          </div>
-          <Link to="/monitor#sensor">See sensor</Link>
-        </li>
+        {findings.map((f) => (
+          <li key={f.title}>
+            <span className={`sev sev-${f.severity}`}>{f.severity}</span>
+            <div>
+              <strong>{f.title}</strong>
+              <p>{f.detail}</p>
+            </div>
+            <Link to={f.link}>{f.linkText}</Link>
+          </li>
+        ))}
       </ul>
     </section>
 
@@ -134,7 +170,7 @@ export default function Overview() {
               <dt>Severity 1</dt>
               <dd data-stat="sev1" style={{ color: 'var(--sev1)' }}>{summaryData?.severity.find(s => s.severity === 1)?.total ?? 0}</dd>
             </div>
-            <div className="stat"><dt>Packets per second</dt><dd data-stat="pps">-</dd></div>
+            <div className="stat"><dt>Packets per second</dt><dd data-stat="pps">{ statsData?.pps ?? '-'}</dd></div>
         <div className="stat"><dt>Dropped</dt><dd data-stat="drop">{drop}<small> of packets</small></dd></div>
       </dl>
     </section>

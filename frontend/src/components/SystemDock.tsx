@@ -1,6 +1,6 @@
 import type {Rule,Stats,Summary } from "../models"
 import { useApi } from "../useApi"
-import { formatUptime } from "../utils"
+import { formatUptime, isSensorRunning } from "../utils"
 import { HOST_NAMES } from "../utils"
 
 
@@ -10,8 +10,7 @@ export default function SystemDock() {
   const statsData = useApi<Stats>('/api/stats/latest')
   const ruleData = useApi<Rule[]>('/api/rules') ?? []
 
-  const isRunning =
-    statsData !== null && Date.now() - new Date(statsData.ts).getTime() < 60_000
+  const isRunning = isSensorRunning(statsData);
 
   return (
     <>

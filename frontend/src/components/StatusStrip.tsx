@@ -15,7 +15,7 @@ export default function StatusStrip() {
         <span><span className="label">sev 1</span> <b data-stat="sev1" style={{ color: 'var(--sev1)' }}>{
             summaryData?.severity.find(s => s.severity === 1)?.total ?? 0
         }</b></span>
-      <span><span className="label">pps</span> <b data-stat="pps">-</b></span>
+      <span><span className="label">pps</span> <b data-stat="pps">{ statsData?.pps ?? '-'}</b></span>
           <span><span className="label">drop</span> <b data-stat="drop">{drop}</b></span>
           <span><span className="label">rules</span> <b>{ statsData?.rules_loaded ?? '-'}</b></span>
       <span><span className="label">engine</span> <b className="ok">suricata 7.0 running</b></span>

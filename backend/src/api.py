@@ -2,6 +2,7 @@ import json
 import os
 import sqlite3
 from pathlib import Path
+from struct import pack
 
 from fastapi import FastAPI, HTTPException, Query
 
@@ -83,11 +84,20 @@ def get_http(limit: int = Query(50, ge=1, le=500)):
 
 @app.get("/api/stats/latest")
 def get_latest_stat():
-    rows = query("SELECT * FROM stats ORDER BY id DESC LIMIT 1;")
+    rows = query("SELECT * FROM stats ORDER BY id DESC LIMIT 2;")
     if not rows:
         raise HTTPException(status_code=404, detail="no stats yet")
+    latest = rows[0]
+    latest["pps"] = None
 
-    return rows[0]
+    if len(rows) == 2:
+        seconds = latest["uptime"] - rows[1]["uptime"]
+        packets = latest["packets"] - rows[1]["packets"]
+
+        if seconds > 0 and packets >= 0:
+            latest["pps"] = round(packets / seconds, 1)
+
+    return latest
 
 
 @app.get("/api/summary")
