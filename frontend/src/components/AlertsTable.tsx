@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router"
 import type { Alert, AlertFilters } from "../models"
 import { useApi } from "../useApi"
 import {endpoint} from "../utils"
@@ -11,7 +12,16 @@ type Props = {
 
 export default function AlertsTable({selectedId,onSelect, filters, onFilterChange}:Props) {
   const params = new URLSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams()
+  const q = searchParams.get('q') ?? ''
+
+
   let hasFilter = false;
+
+  if (q) {
+    params.set('q', q)
+    hasFilter = true;
+  }
 
   if (filters.src_ip) {
     params.set('src_ip', filters.src_ip);
@@ -54,7 +64,7 @@ export default function AlertsTable({selectedId,onSelect, filters, onFilterChang
             value={filters.sid}
             onChange={(e) => onFilterChange({ ...filters, sid: e.target.value.trim() })} />
           {hasFilter && (
-            <button type="button" onClick={() => onFilterChange({ severity: null, src_ip: '', sid: '', proto: '' , category: ''})}> reset filter</button>
+            <button type="button" onClick={() => { onFilterChange({ severity: null, src_ip: '', sid: '', proto: '', category: '' }); setSearchParams({}) }}> reset filter</button>
           )}
         </form>
         <table id="alerts-table">

@@ -31,6 +31,7 @@ def get_alerts(
     proto: str | None = None,
     category: str | None = None,
     flow_id: int | None = None,
+    q: str | None = None,
 ):
     conditions = []
     params = []
@@ -46,6 +47,12 @@ def get_alerts(
         if value is not None:
             conditions.append(f"{column} = ?")
             params.append(value)
+
+    if q:
+        conditions.append(
+            "(signature LIKE ? OR src_ip LIKE ? OR dest_ip LIKE ? OR CAST(sid AS TEXT) LIKE ?)"
+        )
+        params.extend([f"%{q}%"] * 4)
 
     where = "WHERE " + " AND ".join(conditions) if conditions else ""
 

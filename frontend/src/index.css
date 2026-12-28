@@ -234,3 +234,52 @@ footer { border-top: 1px solid var(--line); padding: 1.25rem 0 2.5rem; color: va
 #alerts-table tbody tr { cursor: pointer; }
 
 .detail-body th { position: static; }
+
+/* ============ Scrollbar ============ */
+:root { color-scheme: dark; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; } }
+html, .pane, pre { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.pane:hover { scrollbar-color: var(--muted) transparent; }
+
+/* ============ Controls ============ */
+.filterbar button {
+  background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 2px;
+  padding: 0.12rem 0.5rem; font: inherit; font-size: var(--fs-sm); cursor: pointer;
+}
+.filterbar button:hover { color: var(--text); border-color: var(--muted); background: var(--hover); }
+.filterbar button:focus-visible { outline: 2px solid var(--sev3); outline-offset: 2px; }
+.search:hover, .filterbar input:hover { border-color: var(--muted); }
+
+/* ============ Hover & transitions ============ */
+a, .filterbar button, .filterbar input, .search, tbody tr, .findings li, .stat, .panel, .bars i {
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s, height 0.4s ease;
+}
+.rank .meter b { transition: width 0.4s ease; }
+.tabs a:hover { color: var(--text); background: var(--hover); }
+.findings li:hover { background: var(--hover); }
+.stat:hover, .panel:hover { border-color: var(--muted); }
+.bars i:hover { opacity: 1; background: var(--text); }
+
+/* ============ Animation ============ */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 50% { opacity: 0.4; } }
+#alerts-table tbody tr, .detail-body > :not(h3, .sub) { animation: fade-in 0.35s ease; }
+.live .dot { animation: pulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* ============ Responsive (additions) ============ */
+.detail-body td.trunc { max-width: 14ch; }
+@media (max-width: 700px) {
+  .topbar .container { gap: 0.5rem 1rem; padding-block: 0.5rem; }
+  .topbar form { order: 1; width: 100%; }
+  #facets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  #facets .pane-head { grid-column: 1 / -1; }
+  td.trunc { max-width: 16ch; }
+  th, td { padding-inline: 0.4rem; }
+}
+@media (max-width: 480px) {
+  .page-overview .banner pre { display: none; }
+  .page-overview .banner { padding-top: 1.25rem; }
+}

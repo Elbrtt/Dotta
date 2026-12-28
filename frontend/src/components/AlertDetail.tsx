@@ -5,7 +5,16 @@ import FlowTab from "./FlowTab";
 import RelatedTab from "./RelatedTab";
 import RuleTab from "./RuleTab";
 
+const JSON_TOKEN = /("(?:\\.|[^"\\])*"(?:\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\btrue\b|\bfalse\b|\bnull\b)/g
 
+const highlightJson = (value: unknown) => {
+  // hasil split: index ganjil adalah token, index genap teks biasa
+  return JSON.stringify(value, null, 2).split(JSON_TOKEN).map((part, i) => {
+    if (i % 2 === 0) return part
+    const kind = !part.startsWith('"') ? 'j-n' : part.endsWith(':') ? 'j-k' : 'j-s'
+    return <span key={i} className={kind}>{part}</span>
+  })
+}
 export default function AlertDetail({alertId}: {alertId: number | null}) {
 
   const [alert, setAlert] = useState<AlertFull | null>(null);
@@ -57,9 +66,7 @@ export default function AlertDetail({alertId}: {alertId: number | null}) {
               <dt>app proto</dt><dd>{alert.app_proto || 'none'}</dd>
               <dt>category</dt><dd>{alert.category}</dd>
             </dl>
-            <pre>
-            {JSON.stringify(alert.raw,null,2)}
-            </pre>
+            <pre>{highlightJson(alert.raw)}</pre>
             </>
           )}
           { tab === 'rule' && <RuleTab sid={alert.sid}/>}
