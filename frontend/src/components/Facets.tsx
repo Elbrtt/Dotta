@@ -1,7 +1,12 @@
-import type { Summary } from "../models"
+import type { AlertFilters, Summary } from "../models"
 import { useApi } from "../useApi"
 
-export default function Facets() {
+type Props = {
+  filters: AlertFilters,
+  onFilterChange: (filter: AlertFilters) => void
+}
+
+export default function Facets({filters, onFilterChange}: Props) {
 
   const summaryData = useApi<Summary>('/api/summary')
 
@@ -13,7 +18,19 @@ export default function Facets() {
           <h3>Severity</h3>
           <ul>
             {summaryData?.severity.map((s) => (
-              <li key={s.severity}><a href="#alerts"><span><span className={`swatch sev-${s.severity}`}></span>{s.severity}</span><span className="count">{s.total}</span></a></li>
+              <li key={s.severity}>
+                <a href="#alerts" aria-current={filters.severity === s.severity}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onFilterChange({
+                      ...filters,
+                      severity: filters.severity === s.severity ? null : s.severity,
+                    })
+                  }}
+                >
+                  <span><span className={`swatch sev-${s.severity}`}></span>{s.severity}</span><span className="count">{s.total}</span>
+                </a>
+              </li>
             ))}
             {/*<li><a href="#alerts"><span><span className="swatch sev-1"></span>1</span><span className="count">7</span></a></li>
             <li><a href="#alerts" aria-current="true"><span><span className="swatch sev-2"></span>2</span><span className="count">53</span></a></li>
@@ -24,7 +41,19 @@ export default function Facets() {
           <h3>Protocol</h3>
           <ul>
             {summaryData?.alert_protocols.map((a) => (
-              <li key={a.proto}><a href="#alerts"><span>{a.proto}</span><span className="count">{a.total}</span></a></li>
+              <li key={a.proto}>
+                <a href="#alerts" aria-current={filters.proto === a.proto}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onFilterChange({
+                      ...filters,
+                      proto: filters.proto === a.proto ? '' : a.proto,
+                    })
+                  }}
+                >
+                  <span>{a.proto}</span><span className="count">{a.total}</span>
+                </a>
+              </li>
             ))}
           </ul>
         </div>
@@ -32,7 +61,13 @@ export default function Facets() {
           <h3>Source host</h3>
           <ul>
             {summaryData?.top_hosts.map((t) => (
-              <li key={t.src_ip}><a href="#alerts"><span>{t.src_ip}</span><span className="count">{t.total}</span></a></li>
+              <li key={t.src_ip}>
+                <a href="#alerts" aria-current={filters.src_ip === t.src_ip}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onFilterChange({...filters,src_ip: filters.src_ip  === t.src_ip ? '' : t.src_ip})
+                  }}
+                ><span>{t.src_ip}</span><span className="count">{t.total}</span></a></li>
 
             ))}
           </ul>
@@ -41,7 +76,18 @@ export default function Facets() {
           <h3>Category</h3>
           <ul>
             {summaryData?.categories.map((c) => (
-              <li key={c.category}><a href="#alerts"><span>{c.category}</span><span className="count">{c.total}</span></a></li>
+              <li key={c.category}>
+                <a href="#alerts" aria-current={filters.category === c.category}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    onFilterChange({
+                      ...filters,
+                      category: filters.category === c.category ? '' : c.category
+                    })
+                  }}
+                ><span>{c.category}</span><span className="count">{c.total}</span>
+                </a>
+              </li>
             ))}
           </ul>
         </div>

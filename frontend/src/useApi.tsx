@@ -14,6 +14,6 @@ export function useApi<T>(url: string, intervalMs = 3000) {
     load()
     const interval = setInterval(() => load(),intervalMs);
     return () => clearInterval(interval);
-  }, []);
+  }, [url,intervalMs]);
   return data
 }

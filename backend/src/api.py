@@ -27,11 +27,19 @@ def get_alerts(
     severity: int | None = None,
     src_ip: str | None = None,
     sid: int | None = None,
+    proto: str | None = None,
+    category: str | None = None,
 ):
     conditions = []
     params = []
 
-    for column, value in [("severity", severity), ("src_ip", src_ip), ("sid", sid)]:
+    for column, value in [
+        ("severity", severity),
+        ("src_ip", src_ip),
+        ("sid", sid),
+        ("proto", proto),
+        ("category", category),
+    ]:
         if value is not None:
             conditions.append(f"{column} = ?")
             params.append(value)

@@ -114,17 +114,25 @@ export interface Summary {
 }
 
 export interface Rule {
-  sid: number
-  signature: string
-  severity: number
-  total: number
-  last_seen: string
+  sid: number;
+  signature: string;
+  severity: number;
+  total: number;
+  last_seen: string;
 }
 
 export interface Finding {
-  severity: number
-  title: string
-  detail: string
-  link: string
-  linkText: string
+  severity: number;
+  title: string;
+  detail: string;
+  link: string;
+  linkText: string;
+}
+
+export interface AlertFilters {
+  severity: number | null;
+  src_ip: string;
+  sid: string;
+  proto: string;
+  category: string;
 }

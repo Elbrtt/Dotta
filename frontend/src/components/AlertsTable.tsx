@@ -1,26 +1,59 @@
-import { useEffect } from "react"
-import { useState } from "react"
-import type { Alert } from "../models"
+import type { Alert, AlertFilters } from "../models"
 import { useApi } from "../useApi"
 import {endpoint} from "../utils"
 
 type Props = {
   selectedId: number | null,
-  onSelect: (id: number) => void
+  onSelect: (id: number) => void,
+  filters: AlertFilters,
+  onFilterChange: (filter: AlertFilters) => void
 }
 
-export default function AlertsTable({selectedId,onSelect}:Props) {
+export default function AlertsTable({selectedId,onSelect, filters, onFilterChange}:Props) {
+  const params = new URLSearchParams();
+  let hasFilter = false;
 
-  const alerts = useApi<Alert[]>("/api/alerts") ?? []
+  if (filters.src_ip) {
+    params.set('src_ip', filters.src_ip);
+    hasFilter = true;
+  }
+  if (/^\d+$/.test(filters.sid)){ //regex test expression
+    params.set('sid', filters.sid);
+    hasFilter = true;
+  }
+
+  if (filters.severity !== null) {
+    params.set('severity', String(filters.severity))
+    hasFilter = true;
+  }
+
+  if (filters.proto) {
+    params.set('proto', filters.proto);
+    hasFilter = true;
+  }
+
+  if (filters.category) {
+    params.set('category', filters.category)
+    hasFilter = true;
+  }
+  const alerts = useApi<Alert[]>(`/api/alerts?${params}`) ?? []
 
   return (
     <>
 <section className="pane" aria-label="Alerts">
         <div className="pane-head"><h2>Alerts</h2><span>{alerts.length}, newest first</span></div>
         <form className="filterbar" id="alert-filters" onSubmit={(e) => e.preventDefault()}>
-          <select aria-label="Time range"><option>Last hour</option><option>Last 24 hours</option><option>Last 7 days</option></select>
-          <input type="text" placeholder="ip" aria-label="IP address" size="14" />
-          <input type="text" placeholder="sid" aria-label="Signature id" size="9" />
+          {/*<select aria-label="Time range"><option>Last hour</option><option>Last 24 hours</option><option>Last 7 days</option></select>*/}
+          <input type="text" placeholder="ip" aria-label="IP address" size={14}
+            value={filters.src_ip}
+            onChange={(e) => onFilterChange({...filters,src_ip: e.target.value.trim()})}
+          />
+          <input type="text" placeholder="sid" aria-label="Signature id" size={9}
+            value={filters.sid}
+            onChange={(e) => onFilterChange({ ...filters, sid: e.target.value.trim() })} />
+          {hasFilter && (
+            <button type="button" onClick={() => onFilterChange({ severity: null, src_ip: '', sid: '', proto: '' , category: ''})}> reset filter</button>
+          )}
         </form>
         <table id="alerts-table">
           <thead>
@@ -31,7 +64,7 @@ export default function AlertsTable({selectedId,onSelect}:Props) {
           </thead>
           <tbody>
             {alerts.map((a) => (
-              <tr key={a.id} onClick={() => onSelect(a.id)} aria-selected={a.id == selectedId}>
+              <tr key={a.id} onClick={() => onSelect(a.id)} aria-selected={a.id === selectedId}>
                 <td>{new Date(a.ts).toLocaleTimeString('en-GB')}</td>
                 <td><span className={`sev sev-${a.severity}`}>{a.severity}</span></td>
                 <td className="trunc" title={a.signature}>{a.signature}</td>
