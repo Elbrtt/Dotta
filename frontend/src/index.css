@@ -232,3 +232,5 @@ footer { border-top: 1px solid var(--line); padding: 1.25rem 0 2.5rem; color: va
 }
 
 #alerts-table tbody tr { cursor: pointer; }
+
+.detail-body th { position: static; }

@@ -1,11 +1,13 @@
 import type { Stats, Summary } from "../models"
 import { useApi } from "../useApi"
+import { isSensorRunning } from "../utils";
 
 export default function StatusStrip() {
 
   const statsData = useApi<Stats>('/api/stats/latest');
   const summaryData = useApi<Summary>('/api/summary');
   const drop = statsData && statsData.packets > 0 ? `${((statsData.drops / statsData.packets) * 100).toFixed(2)}%` : '-';
+  const isRunning = isSensorRunning(statsData);
 
   return (
     <>
@@ -18,7 +20,7 @@ export default function StatusStrip() {
       <span><span className="label">pps</span> <b data-stat="pps">{ statsData?.pps ?? '-'}</b></span>
           <span><span className="label">drop</span> <b data-stat="drop">{drop}</b></span>
           <span><span className="label">rules</span> <b>{ statsData?.rules_loaded ?? '-'}</b></span>
-      <span><span className="label">engine</span> <b className="ok">suricata 7.0 running</b></span>
+          <span><span className="label">engine</span> <b className="ok">suricata 7.0 {isRunning ? 'running' : 'not connected'}</b></span>
       <pre aria-hidden="true">{` .-----.
  | (o) |  watching 172.30.0.0/24
   '---'`}</pre>

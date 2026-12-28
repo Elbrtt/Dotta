@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react"
 import type { AlertFull } from "../models"
 import {endpoint} from "../utils";
+import FlowTab from "./FlowTab";
+import RelatedTab from "./RelatedTab";
+import RuleTab from "./RuleTab";
+
 
 export default function AlertDetail({alertId}: {alertId: number | null}) {
+
   const [alert, setAlert] = useState<AlertFull | null>(null);
 
   useEffect(() => {
@@ -18,6 +23,9 @@ export default function AlertDetail({alertId}: {alertId: number | null}) {
     load()
   }, [alertId]);
 
+  type Tab ='event' | 'rule'| 'flow' | 'related'
+  const [tab, setTab] = useState<Tab>('event')
+
   if (!alert) {
     return (
       <aside className="pane detail" id="alert-detail">
@@ -32,24 +40,31 @@ export default function AlertDetail({alertId}: {alertId: number | null}) {
       <aside className="pane detail" id="alert-detail" aria-label="Selected alert">
         <div className="pane-head"><h2>Selected alert</h2><span>flow {alert.flow_id}</span></div>
         <div className="tabs" role="tablist">
-          <a href="#alert-detail" role="tab" aria-current="true">Event</a>
-          <a href="#alert-detail" role="tab">Rule</a>
-          <a href="#alert-detail" role="tab">Flow</a>
-          <a href="#alert-detail" role="tab">Related</a>
+          <a href="#alert-detail" role="tab" aria-current={tab === 'event'} onClick={(e) => { e.preventDefault(); setTab('event') }}>Event</a>
+          <a href="#alert-detail" role="tab" aria-current={tab === 'rule'} onClick={(e) => { e.preventDefault(); setTab('rule')}}>Rule</a>
+          <a href="#alert-detail" role="tab" aria-current={tab === 'flow'} onClick={(e) => { e.preventDefault(); setTab('flow')}}>Flow</a>
+          <a href="#alert-detail" role="tab" aria-current={tab === 'related'} onClick={(e) => { e.preventDefault(); setTab('related')}}>Related</a>
         </div>
         <div className="detail-body">
           <h3>{alert.signature}</h3>
           <p className="sub">sid {alert.sid}, severity {alert.severity}, action {alert.action}</p>
-          <dl className="kv">
-            <dt>time</dt><dd>{new Date(alert.ts).toLocaleTimeString('en-GB')}</dd>
-            <dt>source</dt><dd>{endpoint(alert.src_ip,alert.src_port)}</dd>
-            <dt>destination</dt><dd>{endpoint(alert.dest_ip,alert.dest_port)}</dd>
-            <dt>app proto</dt><dd>{alert.app_proto || 'none'}</dd>
-            <dt>category</dt><dd>{alert.category}</dd>
-          </dl>
-          <pre>
-          {JSON.stringify(alert.raw,null,2)}
-          </pre>
+          {tab === 'event' && (
+            <>
+            <dl className="kv">
+              <dt>time</dt><dd>{new Date(alert.ts).toLocaleTimeString('en-GB')}</dd>
+              <dt>source</dt><dd>{endpoint(alert.src_ip,alert.src_port)}</dd>
+              <dt>destination</dt><dd>{endpoint(alert.dest_ip,alert.dest_port)}</dd>
+              <dt>app proto</dt><dd>{alert.app_proto || 'none'}</dd>
+              <dt>category</dt><dd>{alert.category}</dd>
+            </dl>
+            <pre>
+            {JSON.stringify(alert.raw,null,2)}
+            </pre>
+            </>
+          )}
+          { tab === 'rule' && <RuleTab sid={alert.sid}/>}
+          {tab === 'flow' && <FlowTab flowId={alert.flow_id} />}
+          {tab === 'related' && <RelatedTab flowId={alert.flow_id} currentId={alert.id} />}
         </div>
       </aside>
     </>

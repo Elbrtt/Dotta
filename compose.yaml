@@ -36,8 +36,10 @@ services:
     container_name: api
     environment:
       DB_FILE: /data/dotta_nids.db
+      RULES_FILE: /rules/local.rules
     volumes:
       - dotta-data:/data
+      - ./suricata/local.rules:/rules/local.rules:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on: [ingestor]

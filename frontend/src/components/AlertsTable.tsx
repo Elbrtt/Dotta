@@ -32,6 +32,8 @@ export default function AlertsTable({selectedId,onSelect, filters, onFilterChang
     hasFilter = true;
   }
 
+  if (filters.sid) hasFilter = true
+
   if (filters.category) {
     params.set('category', filters.category)
     hasFilter = true;

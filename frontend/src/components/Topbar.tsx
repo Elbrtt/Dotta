@@ -18,7 +18,7 @@ export default function Topbar() {
           </ul>
         </nav>
         <input className="search" type="search" placeholder="Search ip, sid, signature" aria-label="Search events" />
-        <span className="live"><span className="dot" aria-hidden="true" style={{ background: isRunning ? 'var(--ok)' : 'var(--sev1'}}>
+        <span className="live"><span className="dot" aria-hidden="true" style={{ background: isRunning ? 'var(--ok)' : 'var(--sev1)'}}>
         </span>sensor {isRunning ? 'online' : 'offline'}</span>
       </div>
     </header>

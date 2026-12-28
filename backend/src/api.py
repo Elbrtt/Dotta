@@ -1,13 +1,14 @@
 import json
 import os
+import re
 import sqlite3
 from pathlib import Path
-from struct import pack
 
 from fastapi import FastAPI, HTTPException, Query
 
 BASE_DIR = Path(__file__).parent.parent
 DB_FILE = Path(os.getenv("DB_FILE", BASE_DIR / "dotta_nids.db"))
+RULES_FILE = Path(os.getenv("RULES_FILE", BASE_DIR.parent / "suricata" / "local.rules"))
 app = FastAPI()
 
 
@@ -29,6 +30,7 @@ def get_alerts(
     sid: int | None = None,
     proto: str | None = None,
     category: str | None = None,
+    flow_id: int | None = None,
 ):
     conditions = []
     params = []
@@ -39,6 +41,7 @@ def get_alerts(
         ("sid", sid),
         ("proto", proto),
         ("category", category),
+        ("flow_id", flow_id),
     ]:
         if value is not None:
             conditions.append(f"{column} = ?")
@@ -71,7 +74,10 @@ def get_alerts_id(alert_id: int):
 
 
 @app.get("/api/flows")
-def get_flow(limit: int = Query(50, ge=1, le=500)):
+def get_flow(limit: int = Query(50, ge=1, le=500), flow_id: int | None = None):
+    if flow_id is not None:
+        return query("SELECT * FROM flows WHERE flow_id = ? LIMIT ?", (flow_id, limit))
+
     return query("SELECT * FROM flows ORDER BY id DESC LIMIT ?;", (limit,))
 
 
@@ -179,3 +185,13 @@ def get_rules():
             ORDER BY total DESC
         """
     )
+
+
+@app.get("/api/rules/{sid}")
+def get_rule(sid: int):
+    if RULES_FILE.exists():
+        for line in RULES_FILE.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line.startswith("#") and re.search(rf"\bsid\s*:\s*{sid}\s*;", line):
+                return {"sid": sid, "rule": line}
+    raise HTTPException(status_code=404, detail="rule not found")
