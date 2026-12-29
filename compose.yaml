@@ -13,6 +13,7 @@ services:
       - suricata-logs:/var/log/suricata
   host:
     build: ./host
+    init: true
     container_name: host
     cap_add: [NET_ADMIN]
     depends_on: [suricata]
@@ -43,6 +44,12 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     depends_on: [ingestor]
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    ports:
+      - "127.0.0.1:7272:80"
+    depends_on: [api]
 networks:
   ids_internal:
     name: ids_internal

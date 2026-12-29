@@ -5,3 +5,4 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY scripts /scripts/
 RUN chmod +x /scripts/*.sh
 ENTRYPOINT [ "/scripts/entrypoint.sh" ]
+CMD [ "bash","-c","bash /scripts/simulate.sh; exec sleep infinity" ]

@@ -142,7 +142,7 @@ export default function Overview() {
     {/* ===== Findings: the conclusions ===== */}
     <section id="findings">
       <div className="section-head">
-        <h2>What the sensor found</h2>
+        <h2>Foundings</h2>
         <span className="muted">all time</span>
       </div>
       <ul className="findings" id="findings-list">
